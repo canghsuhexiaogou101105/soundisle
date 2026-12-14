@@ -2,6 +2,11 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const player=new Studio(),page=$('#page'),modal=$('#detail'),pop=$('#popover');
 const ids=Object.keys(songs),categories=['全部','古典与传统','流行与摇滚','爵士与律动','电子音乐','网络流派'];
+const genreOf=id=>id.split('-')[0];
+const album=id=>[genreOf(id),genreOf(id)+'-2',genreOf(id)+'-3'];
+const playable=ids.flatMap(album);
+const forQueue=group=>group.flatMap(album);
+for(const [id,track] of Object.entries(moreTracks))songs[id]={...songs[genreOf(id)],...track,id};
 const features=[
  ['jazz','从新奥尔良街头到深夜俱乐部，跟着低音轻轻打拍。听萨克斯与钢琴对话，感受爵士乐独有的摇摆。'],
  ['classical','两把小提琴一问一答，中提琴和大提琴跟着加入。听一场由四根琴弓展开的对话。'],
@@ -12,23 +17,28 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('sy-'+k))??d}catch{
 const set=(k,v)=>{try{localStorage.setItem('sy-'+k,JSON.stringify(v))}catch{}};
 const icon=(key,size=21)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['play','pause','skip-forward','skip-back'].includes(key)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
 const label=(el,t)=>{el.title=t;el.setAttribute('aria-label',t)};
-const art=(id,wide=false)=>window.covers?.[id+(wide?'-wide':'')]||'art/'+id+(wide?'-wide':'')+'.webp';
+const art=(id,wide=false)=>window.covers?.[genreOf(id)+(wide?'-wide':'')]||'art/'+genreOf(id)+(wide?'-wide':'')+'.webp';
 const dur=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function mix(a){const list=a.slice();for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
-let theme=get('theme','dark'),favorites=get('favorites',[]).filter(x=>ids.includes(x)),layout=get('layout','grid');
-let section='',filter=0,query='',slide=0,popup='',quiz=null,queue=['jazz',...ids.filter(k=>k!=='jazz')],random=false,repeat=0,historyList=[],silent=0,drag=false;
+let theme=get('theme','dark'),favorites=get('favorites',[]).filter(x=>playable.includes(x)),layout=get('layout','grid');
+let section='',filter=0,query='',slide=0,popup='',quiz=null,queue=forQueue(['jazz',...ids.filter(k=>k!=='jazz')]),random=false,repeat=0,historyList=[],silent=0,drag=false;
 player.volume(get('volume',.72));
 function notice(msg){const t=$('#toast');clearTimeout(t.timer);t.textContent=msg;t.classList.add('show');t.timer=setTimeout(()=>t.classList.remove('show'),2200)}
 function paintTheme(){document.documentElement.dataset.theme=theme;$('#theme').innerHTML=icon(theme==='dark'?'sun':'moon',22);label($('#theme'),theme==='dark'?'切换浅色主题':'切换深色主题')}
 function hiddenQuiz(){return section==='quiz'&&quiz&&quiz.index<5&&!quiz.answer}
 function active(id){return player.id===id&&player.playing}
+function playbackTarget(el){
+ const id=el.dataset.play;
+ const byGenre=el.closest('.hero')||(!query&&section==='explore'&&el.closest('.card'));
+ return byGenre&&id===genreOf(player.id)?player.id:id
+}
 function change(){
  hidePop();modal.close();
  const next=location.hash.slice(1);
  section=['lab','quiz','favorites'].includes(next)?next:'explore';
- if(quiz&&section!=='quiz'){player.stop();quiz=null;queue=ids.slice();historyList=[]}
- if(section==='quiz'){player.stop();quiz=null;queue=ids.slice();historyList=[]}
+ if(quiz&&section!=='quiz'){player.stop();quiz=null;queue=playable.slice();historyList=[]}
+ if(section==='quiz'){player.stop();quiz=null;queue=playable.slice();historyList=[]}
  filter=0;query='';$('#search').value='';
  $$('nav a').forEach(a=>a.hash==='#'+section?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  window.scrollTo(0,0);render();sync();
@@ -40,7 +50,7 @@ function render(){
  if(section==='lab')renderLab();
  else if(section==='quiz')renderQuiz();
  else {
-  page.innerHTML=section==='explore'?'<section class="hero" aria-label="精选流派" id="hero"></section><section id="catalog"></section>':'<div class="heading"><h1>我的收藏</h1><p>你在这台设备上收藏的音乐片段。</p></div><section id="catalog"></section>';
+  page.innerHTML=section==='explore'?'<section class="hero" aria-label="精选流派" id="hero"></section><section id="catalog"></section>':'<div class="heading"><h1>我的收藏</h1><p>你在这台设备上收藏的原创曲目。</p></div><section id="catalog"></section>';
   if(section==='explore')renderHero();catalog()
  }
 }
@@ -51,16 +61,26 @@ function renderHero(){
  <div class="spotlight">${icon('audio-lines',20)} 精选流派</div>
  <h1>${s.name}<em>${s.en}</em></h1>
  <p>${line}</p>
- <div class="cta"><button class="primary" data-play="${id}" data-full="立即试听"></button><button class="secondary" data-detail="${id}">${icon('book-open',18)} 流派介绍</button></div>
+ <div class="cta"><button class="primary" data-play="${id}" data-full="立即试听"></button><button class="secondary" data-detail="${id}">${icon('book-open',18)} 流派歌单</button></div>
  </div><div class="dots">${features.map(([k],i)=>`<button aria-label="查看${songs[k].name}" data-slide="${i}" aria-pressed="${slide===i}"></button>`).join('')}</div>
  <div class="slideBtns"><button aria-label="上一张" data-move="-1">${icon('chevron-left')}</button><button aria-label="下一张" data-move="1">${icon('chevron-right')}</button></div>`;
  syncButtons();
 }
+const normalize=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\p{P}]/gu,'');
+const hasQuery=values=>values.some(t=>normalize(t).includes(normalize(query)));
+function findSong(id){
+ if(!normalize(query))return null;
+ const g=genreOf(id);
+ const row=records[g].findIndex(r=>hasQuery([r.title,r.artist,r.artist+' '+r.title,r.title+' '+r.artist,r.alias||'']));
+ if(row>=0)return {row,id:g,title:records[g][row].title};
+ const key=album(g).find(k=>hasQuery([songs[k].title]));
+ return key?{id:key,title:songs[key].title}:null;
+}
 function matches(){
- const q=query.toLowerCase().replace(/[\s\-·]/g,'');
+ const q=normalize(query);
  return (section==='favorites'?favorites:ids).filter(id=>{
  const s=songs[id],alias={guqin:'民乐国风古风中国',jiangnan:'民乐国风笛二胡中国',lofi:'学习低保真放松',electronic:'houseedm电音',jazz:'swing爵士',hiphop:'说唱rap',chiptune:'8bit游戏',phonk:'漂移',dnb:'drumandbass',ambient:'环境放松',classical:'古典音乐古典主义'};
- return (!filter||s.cat===filter)&&[id,s.name,s.en,s.title,s.style,s.tags.join(''),s.intro,s.note,alias[id]].join(' ').toLowerCase().replace(/[\s\-·]/g,'').includes(q)
+ return (!filter||s.cat===filter)&&(!q||hasQuery([id,s.name,s.en,s.title,s.style,s.tags.join(''),s.intro,...album(id).map(k=>songs[k].note),alias[id]||''])||!!findSong(id))
  })
 }
 function catalog(){
@@ -77,16 +97,21 @@ function catalog(){
  syncButtons()
 }
 function card(id,saved){
- const s=songs[id];
+ const match=saved?null:findSong(id),target=match?.id||id;
+ const s=songs[target],g=genreOf(id),subtitle=saved?s.title:(match?.title||s.en);
+ const count=album(id).length+records[g].length;
  return `<article class="card" style="--accent:${s.color};--beat:${60/s.bpm}s">
- <button class="tile" data-detail="${id}" aria-label="${s.name} · ${s.en}，查看流派介绍"><img src="${art(id)}" alt=""><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="caption"><strong>${s.name}</strong><span>${s.en}</span></span>
- ${layout==='list'?`<span class="rowTitle">${s.title}</span><span class="rowTags">${s.tags.slice(0,2).join(' · ')}</span><span class="rowTime">${s.bpm} BPM　 ${dur(s.seconds)}</span>`:''}</button>
+ <button class="tile" data-detail="${target}" ${match?.row!=null?'data-record="'+match.row+'"':''} aria-label="${s.name} · ${safe(subtitle)}，查看流派歌单和介绍"><img src="${art(id)}" alt=""><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="caption"><strong>${saved?s.title:s.name}</strong><span>${saved?s.name:safe(subtitle)}</span></span>
+ ${saved?'':'<span class="countPill">'+icon('list-music',15)+count+' 首</span>'}
+ ${layout==='list'?`<span class="rowTitle">${saved?s.en:count+" 首作品"}</span><span class="rowTags">${s.tags.slice(0,2).join(' · ')}</span><span class="rowTime">${s.bpm} BPM　 ${dur(s.seconds)}</span>`:''}</button>
  ${(saved||layout==='list')?`<button class="save" data-fav="${id}"></button>`:''}
- <button class="cardPlay" data-play="${id}"></button></article>`
+ ${match?.row!=null?`<button class="cardPlay" data-detail="${g}" data-record="${match.row}" aria-label="查看代表作">${icon('headphones',16)}</button>`:`<button class="cardPlay" data-play="${target}"></button>`}</article>`
 }
 function syncButtons(){
+ if(modal.open&&modal.dataset.genre&&$('#localRows'))refreshTracks();
+
  $$('[data-play]').forEach(el=>{
-  const id=el.dataset.play,on=active(id);
+  const id=playbackTarget(el),on=active(id);
   const action=on?'暂停':'播放';
   el.innerHTML=icon(on?'pause':'play',el.dataset.full?18:16)+(el.dataset.full?(on?'暂停播放':el.dataset.full):'');
   label(el,action+' · '+songs[id].title);el.classList.toggle('isPlaying',on)
@@ -94,31 +119,104 @@ function syncButtons(){
  $$('[data-fav]').forEach(el=>{let f=favorites.includes(el.dataset.fav);el.innerHTML=icon('heart',el.classList.contains('save')?19:22);el.setAttribute('aria-pressed',f);label(el,f?'取消收藏':'收藏')});
 }
 const tags=s=>s.tags.map(t=>'<span>'+t+'</span>').join('');
-const stats=s=>`<div class="stats"><b>${s.bpm}</b> BPM <i></i> ${s.meter} 拍 <i></i> ${dur(s.seconds)}</div>`;
 function show(content,cls=''){
- hidePop();modal.className=cls;
+ hidePop();modal.className=cls;delete modal.dataset.genre;
  modal.innerHTML='<button aria-label="关闭" class="close" data-close>'+icon('x')+'</button>'+content;
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;syncButtons();
 }
-function detail(id){
- const s=songs[id];
- show(`<div class="infoTop" style="--accent:${s.color}"><img src="${art(id)}" alt=""><div class="infoTitle"><h2>${s.name} <em>${s.en}</em></h2>
- <div class="trackname">${s.title} · ${s.style}</div>${stats(s)}
- <div class="cta"><button class="primary" data-play="${id}" data-full="播放片段"></button><button data-fav="${id}"></button></div></div></div>
- <div class="infoMain"><div class="tags">${tags(s)}</div>
- <p>${s.intro}</p>
- <div class="listen"><h3>${icon('headphones',19)} 听听看</h3><p>${s.listen}</p><canvas class="meter" data-meter="${id}" aria-label="频谱"></canvas></div>
- <details class="notes"><summary>听例拆解　${s.style}</summary><p>${s.note}</p><small>本段为原创器乐示范，速度与拍号仅对应本段编曲。</small></details>
+let detailSong='';
+function safe(text){
+ return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+}
+function detail(id,row){
+ const g=genreOf(id),s=songs[g];
+ detailSong=id===g&&genreOf(player.id)===g&&player.playing?player.id:id;
+ show(`<div class="albumTop" style="--accent:${s.color}">
+ <img src="${art(g)}" alt="">
+ <div><h2>${s.name} <em>${s.en}</em></h2><div class="tags">${tags(s)}</div></div></div>
+ <div class="infoMain">
+ <p class="lead">${s.intro}</p>
+ <div class="recordTabs"><button data-tab="local">站内原创 <b>${album(g).length}</b></button><button data-tab="artists">代表作品 <b>${records[g].length}</b></button></div>
+ <div id="albumBody"></div>
  <h3>接着探索</h3><div class="related">${s.related.map(k=>small(k)).join('')}</div>
  <div class="references">延伸阅读　<a target="_blank" rel="noopener noreferrer" href="${s.url}">${s.source} ${icon('external-link',14)}</a></div>
- </div>`,'info');
+ </div>`,'info album');
+ modal.dataset.genre=g;
+ choosePanel(row==null?'local':'artists',row);
 }
+function choosePanel(tab,index){
+ const g=modal.dataset.genre;
+ if(index==null&&$('#albumBody').dataset.panel===tab)return;
+ $('#albumBody').dataset.panel=tab;
+ for(const b of $$('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
+ if(tab==='artists'){
+  $('#albumBody').innerHTML=`<div id="artistPanel">
+   <small class="artistNote">点选作品，使用 Apple Music 播放器试听。可播内容因地区与账号而异。</small>
+   <div class="recordList">${records[g].map((r,i)=>`<div class="recordBox">
+    <button data-listen-record="${i}" aria-expanded="false">
+     <span class="rowIcon">${icon('headphones',18)}</span>
+     <span class="rtext"><strong>${safe(r.title)}${r.explicit?'<sup title="含成人内容">E</sup>':''}</strong><small>${safe(r.artist)}</small></span>
+     ${icon('chevron-down',17)}
+    </button></div>`).join('')}</div>
+  </div>`;
+  if(index!=null)openRecord(Number(index));
+ }else{
+  $('#albumBody').innerHTML=`<div class="localBar"><small>原创器乐 · 支持声场切换</small><button data-playlist-start>${icon('list-music',18)} 从头连播</button></div>
+  <div id="localRows">${album(g).map(id=>{
+   const s=songs[id];
+   return `<div class="songRow" data-song="${id}">
+    <button class="songToggle" data-play="${id}"></button>
+    <button class="rtext" data-start="${id}"><strong>${safe(s.title)}</strong><small>${s.bpm} BPM · ${s.meter} 拍</small></button>
+    <time>${dur(s.seconds)}</time><button data-fav="${id}" class="rowFav"></button>
+   </div>`;
+  }).join('')}</div>
+  <div class="listen" id="listening"></div>`;
+  syncButtons()
+ }
+}
+function refreshTracks(){
+ if(active(player.id)&&genreOf(player.id)===modal.dataset.genre)detailSong=player.id;
+ const s=songs[detailSong],panel=$('#listening');
+ for(const row of $$('.songRow'))row.classList.toggle('selected',row.dataset.song===detailSong);
+ if(!panel||panel.dataset.current===detailSong)return;
+ panel.dataset.current=detailSong;
+ panel.innerHTML=`<h3>${icon('headphones',19)} 听听看 · ${safe(s.title)}</h3><p>${s.listen}</p>
+ <canvas class="meter" data-meter="${detailSong}" aria-label="频谱"></canvas>
+ <details class="trackNotes"><summary>听例拆解</summary><p>${s.note}</p></details>`;
+}
+function openRecord(i){
+ const list=$('#artistPanel'),el=list.querySelector('[data-listen-record="'+i+'"]');
+ const r=records[modal.dataset.genre][i];
+ const wasOpen=el.getAttribute('aria-expanded')==='true';
+ list.querySelector('.embedded')?.remove();
+ list.querySelectorAll('[data-listen-record]').forEach(b=>b.setAttribute('aria-expanded','false'));
+ if(wasOpen)return;
+ if(player.playing)player.pause();
+ el.setAttribute('aria-expanded','true');
+ const query=encodeURIComponent(r.title+' '+r.artist).replaceAll("'","%27");
+ const embed=r.url.replace('https://music.apple.com/','https://embed.music.apple.com/');
+ el.insertAdjacentHTML('afterend',`<div class="embedded">
+  <iframe src="${safe(embed)}" title="${safe(r.title)} · Apple Music" height="175" allow="autoplay *; encrypted-media *; fullscreen *" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <div class="streamLinks">
+   <a href="${safe(r.url)}" target="_blank" rel="noopener noreferrer">Apple Music ${icon('external-link',14)}</a>
+   <a href="https://music.163.com/#/search/m/?s=${query}&type=1" target="_blank" rel="noopener noreferrer">网易云搜索 ${icon('external-link',14)}</a></div>
+ </div>`);
+ requestAnimationFrame(()=>{
+  if(!el.isConnected)return;
+  const rect=el.parentElement.getBoundingClientRect(),box=modal.getBoundingClientRect();
+  if(rect.top<box.top||rect.bottom>box.bottom-12)modal.scrollTop+=rect.top-box.top-28;
+ })
+}
+modal.addEventListener('click',e=>{
+ const start=e.target.closest('[data-start]');if(start)start.closest('.songRow').querySelector('[data-play]').click();
+});
+
 function small(k,action='detail'){return `<button class="small" data-${action}="${k}"><img src="${art(k)}" alt=""><span>${songs[k].name}<small>${songs[k].en}</small></span>${icon('chevron-right',17)}</button>`}
 function about(){
- show(`<div class="about"><h2>关于声屿</h2><p>这里收录了 24 个音乐听例。流派、时期、器乐形式和网络标签会互相交叠，分类只为方便探索。每张卡片展示其中一种可能的声音，速度与拍号仅指当前片段。</p>
- <h3>音乐与插图</h3><p>所有片段都是为本站编写的器乐短曲，以程序编曲、数字合成与采样音色制作。古琴和江南丝竹为音色模拟。部分音色使用 S. Christian Collins 的 <a href="https://schristiancollins.com/generaluser.php" target="_blank" rel="noopener">GeneralUser GS</a>。封面为 AI 创作的风格插图，图标来自 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>。</p>
- <h3>多声道与杜比全景声有什么区别？</h3><p>5.1 包含五个主声道和一个低频效果声道。杜比全景声（Dolby Atmos）还可以把一件乐器作为独立的声音对象，记录它在三维空间中的位置和移动，让播放系统适配不同的音箱布局或耳机。</p><p>本站用浏览器 Web Audio 处理双声道原曲。5.1 是实时上混，空间环绕是双耳方位模拟。本站没有采用杜比全景声编码或解码。</p><p><a href="https://www.w3.org/TR/webaudio-1.0/#ChannelOrdering" target="_blank" rel="noopener">声道排列规范</a>　<a href="https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel" target="_blank" rel="noopener">HRTF 原理</a>　<a href="https://professionalsupport.dolby.com/s/article/What-are-Beds-and-Objects-in-Dolby-Atmos" target="_blank" rel="noopener">了解 Dolby Atmos</a></p>
+ show(`<div class="about"><h2>关于声屿</h2><p>这里收录了 24 种音乐风格、72 首站内原创器乐曲，以及 144 首代表作品。流派、时期、器乐形式和网络标签会互相交叠，分类只为方便探索。每张卡片展示其中一种可能的声音，速度与拍号仅指当前片段。</p>
+ <h3>音乐与插图</h3><p>站内原创均为器乐短曲，以程序编曲、数字合成与采样音色制作。古琴和江南丝竹为音色模拟。部分音色使用 S. Christian Collins 的 <a href="https://schristiancollins.com/generaluser.php" target="_blank" rel="noopener">GeneralUser GS</a>。封面为 AI 创作的风格插图，图标来自 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>。</p>
+ <p>代表作品使用 Apple Music 官方播放器，试听长度与完整播放权限受地区、账号和平台曲库影响。本站不存储这些录音，声场实验及站内收藏仅用于原创曲目。带 E 标识的作品包含平台标注的成人内容。</p><h3>多声道与杜比全景声有什么区别？</h3><p>5.1 包含五个主声道和一个低频效果声道。杜比全景声（Dolby Atmos）还可以把一件乐器作为独立的声音对象，记录它在三维空间中的位置和移动，让播放系统适配不同的音箱布局或耳机。</p><p>本站用浏览器 Web Audio 处理双声道原曲。5.1 是实时上混，空间环绕是双耳方位模拟。本站没有采用杜比全景声编码或解码。</p><p><a href="https://www.w3.org/TR/webaudio-1.0/#ChannelOrdering" target="_blank" rel="noopener">声道排列规范</a>　<a href="https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel" target="_blank" rel="noopener">HRTF 原理</a>　<a href="https://professionalsupport.dolby.com/s/article/What-are-Beds-and-Objects-in-Dolby-Atmos" target="_blank" rel="noopener">了解 Dolby Atmos</a></p>
  <h3>键盘操作</h3><p>按空格播放或暂停，按 / 搜索，按 Esc 关闭浮层。收藏和偏好只保存在本机浏览器。</p></div>`)
 }
 function renderLab(){
@@ -142,26 +240,26 @@ function renderLab(){
 function renderQuiz(){
  const best=get('best',0);
  let block;
- if(!quiz)block=`<div class="disc">${icon('headphones',60)}</div><h2>你能听出哪种流派？</h2><p>每轮 5 题，听一段音乐，从四个选项中找出答案。<br>可以反复试听，每题揭晓后都有听辨提示。</p><button class="primary" data-quiz="start">${icon('play',17)} 开始挑战</button>`;
- else if(quiz.index>=5)block=`${icon('trophy',55)}<h2>本轮答对 ${quiz.score} / 5</h2><p>点开任意流派，重听刚才的片段。</p><div class="recap">${quiz.rounds.map((r,i)=>`<button data-detail="${r.id}"><img src="${art(r.id)}" alt=""><span>${songs[r.id].name}</span><small>${r.answer===r.id?'答对了':'你选了'+songs[r.answer].name}</small></button>`).join('')}</div><button class="primary" data-quiz="start">再来一轮</button>`;
+ if(!quiz)block=`<div class="disc">${icon('headphones',60)}</div><h2>你能听出哪种流派？</h2><p>每轮从 72 首原创曲中抽取 5 首，听音乐辨流派。<br>可以反复试听，每题揭晓后都有听辨提示。</p><button class="primary" data-quiz="start">${icon('play',17)} 开始挑战</button>`;
+ else if(quiz.index>=5)block=`${icon('trophy',55)}<h2>本轮答对 ${quiz.score} / 5</h2><p>点开任意流派，重听刚才的片段。</p><div class="recap">${quiz.rounds.map((r,i)=>`<button data-detail="${r.track}"><img src="${art(r.id)}" alt=""><span>${songs[r.id].name}</span><small>${r.answer===r.id?'答对了':'你选了'+songs[r.answer].name}</small></button>`).join('')}</div><button class="primary" data-quiz="start">再来一轮</button>`;
  else {
-  const r=quiz.rounds[quiz.index],s=songs[r.id],right=quiz.answer===r.id;
+  const r=quiz.rounds[quiz.index],s=songs[r.track],right=quiz.answer===r.id;
   block=`<div class="qProgress">第 ${quiz.index+1} / 5 题 · 已答对 ${quiz.score} 题</div>
-  <h2>这段音乐属于哪种流派？</h2><div class="blind"><button data-quiz="replay" aria-label="从头重听">${icon('rotate-ccw',19)}</button><button class="master" data-quiz="play" aria-label="播放或暂停">${icon(active(r.id)?'pause':'play',21)}</button><canvas class="meter" data-meter="${r.id}"></canvas></div>
+  <h2>这段音乐属于哪种流派？</h2><div class="blind"><button data-quiz="replay" aria-label="从头重听">${icon('rotate-ccw',19)}</button><button class="master" data-quiz="play" aria-label="播放或暂停">${icon(active(r.track)?'pause':'play',21)}</button><canvas class="meter" data-meter="${r.track}"></canvas></div>
   <div class="answers">${r.options.map((id,i)=>`<button data-answer="${id}" ${quiz.answer?'disabled':''} class="${!quiz.answer?'':id===r.id?'correct':quiz.answer===id?'wrong':''}"><span>${'ABCD'[i]}</span>${songs[id].name}${quiz.answer&&id===r.id?icon('check',19):''}</button>`).join('')}</div>
-  ${quiz.answer?`<div class="feedback"><h3>${right?'答对了':'答案是'} · ${s.name} ${s.en}</h3><p>${s.listen}</p><button class="primary" data-quiz="next">${quiz.index===4?'查看成绩':'下一题'}</button></div>`:''}`
+  ${quiz.answer?`<div class="feedback"><h3>${right?'答对了':'答案是'} · ${s.name} ${s.en}</h3><p>《${s.title}》 · ${s.listen}</p><button class="primary" data-quiz="next">${quiz.index===4?'查看成绩':'下一题'}</button></div>`:''}`
  }
  page.innerHTML=`<div class="heading"><h1>听音挑战</h1><p>个人最佳　${best} / 5</p></div><section class="challenge ${!quiz?'intro':''}">${block}</section>`
 }
 function question(action){
  if(action==='start'){
-  quiz={score:0,index:0,rounds:mix(ids).slice(0,5).map(id=>({id,options:mix([id,...mix(ids.filter(k=>k!==id)).slice(0,3)])}))};
- }else if(action==='play')return player.toggle(quiz.rounds[quiz.index].id);
+  quiz={score:0,index:0,rounds:mix(ids).slice(0,5).map(id=>({id,track:pick(album(id)),options:mix([id,...mix(ids.filter(k=>k!==id)).slice(0,3)])}))};
+ }else if(action==='play')return player.toggle(quiz.rounds[quiz.index].track);
  else if(action==='next'){
   player.stop();quiz.index++;quiz.answer=null;
   if(quiz.index===5){set('best',Math.max(quiz.score,get('best',0)));renderQuiz();sync();return}
  }
- renderQuiz();player.play(quiz.rounds[quiz.index].id,0)
+ renderQuiz();player.play(quiz.rounds[quiz.index].track,0)
 }
 function choose(answer){
  if(!quiz||quiz.answer||quiz.index>=5)return;
@@ -211,11 +309,16 @@ function forward(dir,auto=false){
 }
 function updateQueue(id){
  if(section==='explore'&&!filter&&!query&&features[slide][0]===id){
-  queue=[id,...ids.filter(k=>k!==id)];historyList=[];return
+  queue=forQueue([id,...ids.filter(k=>k!==id)]);historyList=[];return
  }
  const shown=section==='explore'||section==='favorites'?matches():ids;
- const group=shown.includes(id)?shown:ids;
- queue=[...group];historyList=[];
+ if(section==='favorites'&&shown.includes(id))queue=shown.slice();
+ else if(section==='explore'&&query)queue=shown.flatMap(g=>{
+   const match=findSong(g);return match&&match.row==null?[match.id]:album(g)
+ });
+ else queue=forQueue(shown.includes(genreOf(id))?shown:ids);
+ if(!queue.includes(id))queue=album(id);
+ historyList=[];
 }
 function hidePop(){pop.hidden=true;popup='';$('#queueBtn').setAttribute('aria-expanded',false);$('#modeBtn').setAttribute('aria-expanded',false)}
 function showPop(type){
@@ -251,6 +354,7 @@ $('#seek').onpointercancel=()=>drag=false;
 $('#modeBtn').onclick=()=>popup==='mode'?hidePop():showPop('mode');
 $('#queueBtn').onclick=()=>popup==='queue'?hidePop():showPop('queue');
 $('#master').onclick=()=>player.toggle();$('#playingInfo').onclick=()=>detail(player.id);
+modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();delete modal.dataset.genre}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button'),a=e.target.closest('a');
  if(!e.target.closest('#popover,#modeBtn,#queueBtn'))hidePop();
@@ -258,9 +362,18 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
  if(!b||b.disabled)return;const d=b.dataset;
  if(d.play){
-  if(!b.closest('.lab')&&(player.id!==d.play||!player.playing))updateQueue(d.play);
-  player.toggle(d.play)
- }else if(d.detail)detail(d.detail);
+  const target=playbackTarget(b);
+  if(b.closest('#localRows')){
+   queue=album(d.play);historyList=[];detailSong=d.play;
+  }else if(!b.closest('.lab')&&(player.id!==target||!player.playing))updateQueue(target);
+  player.toggle(target)
+ }else if(d.detail)detail(d.detail,d.record);
+ else if(d.tab)choosePanel(d.tab);
+ else if(d.listenRecord!=null)openRecord(Number(d.listenRecord));
+ else if('playlistStart'in d){
+  const g=modal.dataset.genre;queue=album(g);historyList=[];detailSong=g;
+  player.play(g,0)
+ }
  else if(d.fav)favorite(d.fav);
  else if('about'in d)about();
  else if('close'in d)modal.close();
@@ -281,12 +394,12 @@ document.addEventListener('click',e=>{
   if(section!=='lab')notice(modes[player.mode][0]+(d.mode==='surround'?(player.six?' · 六路输出':' · 双耳模拟'):''))
  }
  else if('lab'in d)go('lab');
- else if('pick'in d){queue=ids.slice();historyList=[];showPop('queue')}
+ else if('pick'in d){queue=playable.slice();historyList=[];showPop('queue')}
  else if(d.select){player.toggle(d.select);hidePop()}
  else if('ping'in d){
   player.ping(Number(d.ping));b.classList.add('ping');setTimeout(()=>b.classList.remove('ping'),660)
  }
- else if(d.exercise){queue=ids.slice();historyList=[];player.set(d.target);player.play(d.exercise,0);page.scrollIntoView({behavior:'smooth'})}
+ else if(d.exercise){queue=playable.slice();historyList=[];player.set(d.target);player.play(d.exercise,0);page.scrollIntoView({behavior:'smooth'})}
  else if(d.quiz)question(d.quiz);
  else if(d.answer)choose(d.answer)
 });
@@ -296,7 +409,8 @@ document.addEventListener('keydown',e=>{
  if(e.target=== $('#search'))return;
  if(e.key==='/'&&!modal.open){e.preventDefault();$('#search').focus();return}
  if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,a')){
-  e.preventDefault();const target=modal.open&&modal.querySelector('[data-play]');target?target.click():player.toggle()
+  e.preventDefault();if(modal.open&&$('#artistPanel'))return;
+  const target=modal.open&&modal.querySelector('.songRow.selected [data-play]');target?target.click():player.toggle()
  }
 });
 let touch=null;

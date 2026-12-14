@@ -452,3 +452,85 @@ body:has(dialog[open]){overflow:hidden}
  .hero .backdrop{object-position:74% center}
 }
 @media(max-width:385px){.hero p{font-size:13px}}
+/* 流派歌单 */
+.countPill{display:none}
+.grid .countPill{position:absolute;z-index:1;right:7%;top:7%;height:25px;padding:0 9px;font-size:12px;display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff26;background:#100f1d88;color:#fff;backdrop-filter:blur(10px);border-radius:20px}
+.grid .caption{max-width:calc(84% - 39px)}
+.caption span,.caption strong,#playingInfo>span,.mini>span,.qSong span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid .caption strong{font-size:clamp(17px,1.39vw,24px)}
+body:has(nav [href="#favorites"][aria-current]) .grid .caption strong{font-size:clamp(15px,1.15vw,20px);white-space:normal;overflow-wrap:anywhere}
+#playingInfo>span,.mini>span,.qSong span{min-width:0;display:block}
+#playingInfo img,.mini img,.qSong img,.anonymous,.swap{flex-shrink:0}
+.album{width:min(660px,94vw)}
+.albumTop{display:flex;align-items:center;gap:24px;padding:28px 32px 12px;background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 20%,var(--panel)),var(--panel) 85%)}
+.albumTop img{width:106px;height:106px;border-radius:14px;box-shadow:0 8px 25px #0002}
+.albumTop h2{font-size:27px;margin-right:22px}
+.albumTop em{display:inline-block;color:var(--muted);font-size:23px;margin-left:6px}
+.albumTop .tags{margin-top:13px}
+.album .lead{margin:8px 0 12px}
+.recordTabs,.localBar,.songRow,.recordBox button,.streamLinks{display:flex;align-items:center}
+.recordTabs{gap:26px;border-bottom:1px solid var(--line)}
+.recordTabs button{position:relative;height:48px;font-size:16px;color:var(--dim);font-weight:580}
+.recordTabs button[aria-pressed=true]{color:var(--brand)}
+.recordTabs button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:3px;background:currentColor;border-radius:3px}
+.recordTabs b{font-size:12px;line-height:19px;min-width:20px;border-radius:6px;background:var(--soft)}
+.recordTabs [aria-pressed=true] b{background:var(--selected)}
+.localBar{justify-content:space-between;margin:13px 0 9px}
+.localBar button{font-size:14px;color:var(--brand);padding:6px 9px;border-radius:20px}
+.localBar button:hover{background:var(--selected)}
+.songRow,.recordBox button{width:100%;gap:16px;padding:0 13px;border-radius:11px;text-align:left;min-height:62px;justify-content:flex-start}
+.songRow.selected,.recordBox button[aria-expanded=true]{background:var(--selected)}
+.songRow:hover,.recordBox button:hover{background:var(--soft)}
+.songRow.selected strong,.recordBox button[aria-expanded=true] strong{color:var(--brand)}
+.songToggle,.rowIcon{flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--muted)}
+.songRow.selected .songToggle,.songRow:hover .songToggle,.recordBox button[aria-expanded=true] .rowIcon{color:white;background:var(--purple)}
+.rtext{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-width:0;flex:1;padding:9px 0;overflow-wrap:anywhere}
+.rtext strong{font-weight:560;line-height:1.4;font-size:16px;max-width:100%}
+.rtext small{font-size:13px;line-height:1.5}
+.rtext sup{font:600 11px/14px system-ui;display:inline-block;margin-left:7px;vertical-align:middle;color:var(--dim);padding:0 3px;border:1px solid var(--rail);border-radius:3px}
+.songRow time{font:14px system-ui;font-variant-numeric:tabular-nums;color:var(--dim)}
+.album .rowFav{color:var(--muted);width:35px;height:42px}
+.rowFav svg{width:19px}
+.trackNotes{margin:8px 0 0;font-size:15px;color:var(--muted)}
+.trackNotes summary{cursor:pointer}
+#listening{margin:14px 0 22px;padding:15px 17px}
+#listening h3{font-size:16px}
+#listening .meter{height:29px}
+#artistPanel{margin-bottom:24px}
+.artistNote{line-height:1.65;margin:14px 0 7px}
+.recordBox button[aria-expanded=true]>svg{transform:rotate(180deg)}
+.embedded{padding:11px 0 6px}
+.embedded iframe{display:block;border-radius:12px;border:0;width:100%;background:var(--soft)}
+.streamLinks{justify-content:space-between;padding:11px 5px}
+.streamLinks a{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-size:14px}
+.album .close{position:sticky;float:right;margin:0 12px -40px 0;top:12px}
+@media(max-width:600px){
+ .albumTop{padding:22px 17px 10px;gap:14px}
+ .albumTop h2{font-size:21px;margin-right:18px}
+ .albumTop em{font-size:17px;margin-left:0}
+ .albumTop img{width:78px;height:78px;border-radius:11px}
+ .albumTop .tags{margin-top:7px;gap:4px}
+ .albumTop .tags span{font-size:12px;padding:3px 6px}
+ .album .lead{font-size:15px;line-height:1.65;margin:6px 0 9px}
+ .localBar small,.artistNote{font-size:13px}
+ .localBar{margin:8px 0}
+ .localBar button{font-size:13px;padding-inline:4px;gap:5px}
+ .recordTabs{gap:20px}
+ .recordTabs button{font-size:15px;height:43px}
+ .songRow,.recordBox button{padding:0 9px;gap:11px;min-height:58px}
+ .rtext strong{font-size:15px}
+ .songRow time{font-size:13px}
+ .album .rowFav{width:25px}
+ .album .close{top:8px;margin-right:8px}
+ .grid .caption{max-width:calc(85% - 36px)}
+ .grid .caption strong{font-size:clamp(15px,4.45vw,18px)}
+ .grid .countPill{height:23px;padding:0 8px;gap:4px}
+ .mini{max-width:calc(100% - 111px)}
+ .recordBox{scroll-margin-top:38px}
+}
+@media(max-width:360px){
+ .recordTabs{gap:16px}
+ .recordTabs button{font-size:14px}
+ .songRow,.recordBox button{gap:8px;padding-inline:6px}
+ .grid .caption strong{font-size:14px}
+}

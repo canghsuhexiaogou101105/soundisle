@@ -2,15 +2,15 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>声屿 SoundIsle · 探索音乐流派</title>
-<meta name="description" content="从摇摆爵士到蒸汽波，试听 24 段原创音乐，探索不同流派的节拍与音色。在听觉实验室里比较单声道、立体声与空间音频。">
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<meta name="description" content="从摇摆爵士到蒸汽波，试听 72 首原创器乐曲与 144 首代表作，探索不同流派的节拍与音色。在听觉实验室里比较单声道、立体声与空间音频。">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=2">
 <link rel="preload" href="art/jazz-wide.webp" as="image">
 </head><body>
 <header><div class="wrap top">
 <a class="wordmark" href="#explore" aria-label="声屿首页"><img src="logo.svg" width="40" height="40" alt="">声屿</a>
 <nav aria-label="导航"><a href="#explore">探索音乐</a><a href="#lab">听觉实验室</a><a href="#quiz">听音挑战</a><a href="#favorites">我的收藏</a></nav>
 <div class="actions">
-<label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="搜索流派、曲目…" aria-label="搜索流派、曲目" autocomplete="off" maxlength="50"><kbd>/</kbd></label>
+<label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="搜流派、曲名、音乐人…" aria-label="搜流派、曲名、音乐人" autocomplete="off" maxlength="50"><kbd>/</kbd></label>
 <button id="theme" aria-label="切换主题"></button></div>
 </div></header>
 <main class="wrap" id="page"></main>
@@ -31,5 +31,5 @@
 <aside id="popover" hidden></aside>
 <dialog id="detail" aria-label="音乐详情"></dialog>
 <div role="status" id="toast"></div>
-<script src="library.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="library.js"></script><script src="repertoire.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="app.js?v=2"></script>
 </body></html>
