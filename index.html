@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>声屿 SoundIsle · 探索音乐流派</title>
+<meta name="description" content="从摇摆爵士到蒸汽波，试听 24 段原创音乐，探索不同流派的节拍与音色。在听觉实验室里比较单声道、立体声与空间音频。">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<link rel="preload" href="art/jazz-wide.webp" as="image">
+</head><body>
+<header><div class="wrap top">
+<a class="wordmark" href="#explore" aria-label="声屿首页"><img src="logo.svg" width="40" height="40" alt="">声屿</a>
+<nav aria-label="导航"><a href="#explore">探索音乐</a><a href="#lab">听觉实验室</a><a href="#quiz">听音挑战</a><a href="#favorites">我的收藏</a></nav>
+<div class="actions">
+<label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="搜索流派、曲目…" aria-label="搜索流派、曲目" autocomplete="off" maxlength="50"><kbd>/</kbd></label>
+<button id="theme" aria-label="切换主题"></button></div>
+</div></header>
+<main class="wrap" id="page"></main>
+<footer class="wrap"><span>声屿 SoundIsle</span><button data-about>关于本站与音频来源</button></footer>
+<div class="dock" aria-label="音乐播放器" role="region">
+<div class="wrap controls">
+<div class="track"><button id="playingInfo" aria-label="打开曲目详情"></button><button id="saveCurrent"></button></div>
+<div class="transport">
+<div class="steering"><button data-shuffle title="随机播放" aria-label="随机播放" data-icon="shuffle"></button><button data-step="-1" title="上一首" aria-label="上一首" data-icon="skip-back"></button><button id="master" class="master" aria-label="播放"></button><button data-step="1" title="下一首" aria-label="下一首" data-icon="skip-forward"></button><button data-repeat title="循环播放" aria-label="循环播放"></button></div>
+<div class="seek"><time id="elapsed">0:00</time><input type="range" id="seek" aria-label="播放进度" value="0" min="0" step="0.01" max="34"><time id="total">0:34</time></div>
+</div>
+<div class="tools">
+<button class="modeToggle" id="modeBtn" aria-label="切换听觉模式"></button>
+<div class="volume"><button id="mute" aria-label="静音"></button><input type="range" id="vol" min="0" max="1" step=".01" aria-label="音量"></div>
+<button id="queueBtn" data-icon="list-music" title="播放列表" aria-label="播放列表"></button>
+</div>
+</div></div>
+<aside id="popover" hidden></aside>
+<dialog id="detail" aria-label="音乐详情"></dialog>
+<div role="status" id="toast"></div>
+<script src="library.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>
